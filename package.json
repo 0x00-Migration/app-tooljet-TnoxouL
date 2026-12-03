@@ -3,8 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "vendor": "bun scripts/vendor.ts",
+    "build": "bun scripts/vendor.ts && bun scripts/page.ts",
     "dev": "acdev dev",
-    "build": "acdev build",
     "check": "acdev check"
   },
   "devDependencies": {

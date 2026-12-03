@@ -1,0 +1,6 @@
+{
+  "name": "isolated-vm",
+  "version": "0.0.0-acde",
+  "private": true,
+  "main": "index.js"
+}

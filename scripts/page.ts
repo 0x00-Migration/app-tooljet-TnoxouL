@@ -15,3 +15,15 @@ for (const name of (await readdir(DIST)).filter(placeheld)) {
   const code = await readFile(file, 'utf8')
   await writeFile(file, code.replace(SUB_PATH, (m) => (m.endsWith('/api') ? `${root.replace(/\/$/, '')}/api` : root)))
 }
+
+const RELATIVE_ASSET = /\b(src|href)="(?!\/|[a-z]+:|#)([^"]+)"/g
+const PUBLIC_PATH = '__webpack_require__.p=""'
+
+const index = join(DIST, 'index.html')
+await writeFile(index, (await readFile(index, 'utf8')).replace(RELATIVE_ASSET, '$1="/$2"'))
+for (const name of (await readdir(DIST)).filter((n) => /^runtime(\.[a-f0-9]+)?\.js$/.test(n))) {
+  const file = join(DIST, name)
+  const code = await readFile(file, 'utf8')
+  if (!code.includes(PUBLIC_PATH)) throw new Error(`${name}: the webpack public path to set is not there`)
+  await writeFile(file, code.replace(PUBLIC_PATH, '__webpack_require__.p="/"'))
+}

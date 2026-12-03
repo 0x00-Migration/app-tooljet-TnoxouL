@@ -19,9 +19,10 @@
       "vendor/tooljet/server"
     ]
   },
-  "capabilities": {},
+  "multiple": true,
+  "capabilities": { "open": ["tooljet"] },
   "optional": [],
   "services": [],
-  "requests": [],
+  "requests": ["open-path"],
   "schemes": []
 }

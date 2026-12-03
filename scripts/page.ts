@@ -19,8 +19,11 @@ for (const name of (await readdir(DIST)).filter(placeheld)) {
 const RELATIVE_ASSET = /\b(src|href)="(?!\/|[a-z]+:|#)([^"]+)"/g
 const PUBLIC_PATH = '__webpack_require__.p=""'
 
+const WINDOWS_SCRIPT = 'acde-windows.js'
 const index = join(DIST, 'index.html')
-await writeFile(index, (await readFile(index, 'utf8')).replace(RELATIVE_ASSET, '$1="/$2"'))
+await cp(join(ROOT, 'page', WINDOWS_SCRIPT), join(DIST, WINDOWS_SCRIPT))
+const html = (await readFile(index, 'utf8')).replace(RELATIVE_ASSET, '$1="/$2"')
+await writeFile(index, html.replace('<head>', `<head><script type="module" src="/${WINDOWS_SCRIPT}"></script>`))
 for (const name of (await readdir(DIST)).filter((n) => /^runtime(\.[a-f0-9]+)?\.js$/.test(n))) {
   const file = join(DIST, name)
   const code = await readFile(file, 'utf8')

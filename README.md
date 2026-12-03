@@ -19,7 +19,7 @@
 - `shims/isolated-vm`：ToolJet 用 `isolated-vm`（V8 的原生扩展）在服务端跑用户写的 JavaScript 查询。Bun 加载不了这个扩展，换成按同一套接口、基于 `node:vm` 写的实现。
 - `scripts/page.ts`：
   - 替换前端里留给部署时填的子路径占位符；
-  - `index.html` 原本靠 `<base href="/">` 解析相对的脚本和样式路径，当前运行时按页面自己的路径解析，所以改成从根目录引用，webpack 的公共路径也设为 `/`；
+  - `index.html` 原本靠 `<base href="/">` 解析相对的脚本和样式路径，当前运行时按页面自己的路径解析（已报告：0x00-Community/libacde#25），所以改成从根目录引用，webpack 的公共路径也设为 `/`；
   - 注入 `page/acde-windows.js`。
 - `page/acde-windows.js`：ToolJet 的“预览”和仪表盘的“启动”都用 `window.open` 开新标签页，应用窗口里这样打不开。这个脚本接管同源地址的 `window.open`，经 `acde:open` 开一个新的 ToolJet 窗口并跳到该地址。
 - 前端代码里有些图片写成相对路径（如 `assets/images/logo-fallback.svg`），在 `/applications/...` 这类地址下会请求到 `/applications/assets/...`；后端把这类请求重定向到根目录下的 `/assets/...`。

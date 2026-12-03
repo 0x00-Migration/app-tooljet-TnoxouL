@@ -2,6 +2,7 @@ import { join } from 'node:path'
 import { startPostgres } from './src/server/postgres'
 import { startPostgrest, startValkey } from './src/server/services'
 import { databaseUri, prepareDatabases, secrets, startTooljet } from './src/server/tooljet'
+import { isUpgrade, relay, relayHandler, type Link } from './src/server/websocket'
 
 const vendor = join(import.meta.dir, 'vendor')
 const server = join(vendor, 'tooljet', 'server')
@@ -27,7 +28,9 @@ tooljet.catch((error) => {
   process.exit(1)
 })
 
-const isApi = (path: string) => path === '/api' || path.startsWith('/api/')
+const under = (path: string, root: string) => path === root || path.startsWith(`${root}/`)
+const isApi = (path: string) => under(path, '/api')
+const isSocket = (path: string) => under(path, '/ws') || under(path, '/yjs')
 const ASSETS = '/assets/'
 const assetFromBase = (path: string) => {
   const at = path.indexOf(ASSETS)
@@ -42,15 +45,19 @@ async function forward(req: Request, url: URL): Promise<Response> {
   return fetch(`${origin}${url.pathname}${url.search}`, { method: req.method, headers, body, redirect: 'manual', decompress: false })
 }
 
-Bun.serve({
+Bun.serve<Link>({
   port: 3000,
   idleTimeout: 0,
-  fetch(req) {
+  fetch(req, server) {
     const url = new URL(req.url)
+    if (isSocket(url.pathname) && isUpgrade(req)) {
+      return tooljet.then((origin) => relay(req, server, `${origin.replace(/^http/, 'ws')}${url.pathname}${url.search}`))
+    }
     if (isApi(url.pathname)) return forward(req, url)
     const asset = assetFromBase(url.pathname)
     if (asset) return new Response(null, { status: 302, headers: { location: asset } })
     if (req.method === 'GET') return new Response(appPage, { headers: { 'content-type': 'text/html; charset=utf-8' } })
     return new Response('Not found', { status: 404 })
   },
+  websocket: relayHandler,
 })

@@ -29,6 +29,11 @@ tooljet.catch((error) => {
 })
 
 const isApi = (path: string) => path === '/api' || path.startsWith('/api/')
+const ASSETS = '/assets/'
+const assetFromBase = (path: string) => {
+  const at = path.indexOf(ASSETS)
+  return at > 0 ? path.slice(at) : null
+}
 
 async function forward(req: Request, url: URL): Promise<Response> {
   const { origin, unix } = await tooljet
@@ -44,6 +49,8 @@ Bun.serve({
   fetch(req) {
     const url = new URL(req.url)
     if (isApi(url.pathname)) return forward(req, url)
+    const asset = assetFromBase(url.pathname)
+    if (asset) return new Response(null, { status: 302, headers: { location: asset } })
     if (req.method === 'GET') return new Response(appPage, { headers: { 'content-type': 'text/html; charset=utf-8' } })
     return new Response('Not found', { status: 404 })
   },

@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { USER } from './postgres'
-import { endpoint, freePort, run, spawn, waitFor, type Endpoint } from './process'
+import { freePort, run, spawn, waitFor } from './process'
 
 const ORIGIN = 'http://acde.local'
 const APP_DB = 'tooljet_production'
@@ -64,13 +64,10 @@ export async function prepareDatabases(server: string, wiring: Wiring): Promise<
   await run([process.execPath, 'dist/src/migration-helpers/run-all-migrations.js'], env, server)
 }
 
-export async function startTooljet(server: string, wiring: Wiring): Promise<Endpoint> {
+export async function startTooljet(server: string, wiring: Wiring): Promise<string> {
   const port = await freePort()
+  const origin = `http://127.0.0.1:${port}`
   spawn([process.execPath, 'dist/src/main.js'], environment(wiring, port), server)
-  const healthy = async () => {
-    const { origin, unix } = endpoint(port)
-    return (await fetch(`${origin}/api/health`, { unix })).ok
-  }
-  await waitFor('ToolJet', healthy, READY_TIMEOUT_MS)
-  return endpoint(port)
+  await waitFor('ToolJet', async () => (await fetch(`${origin}/api/health`)).ok, READY_TIMEOUT_MS)
+  return origin
 }

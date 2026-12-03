@@ -1,5 +1,4 @@
 import { join } from 'node:path'
-import type { Endpoint } from './src/server/process'
 import { startPostgres } from './src/server/postgres'
 import { startPostgrest, startValkey } from './src/server/services'
 import { databaseUri, prepareDatabases, secrets, startTooljet } from './src/server/tooljet'
@@ -12,7 +11,7 @@ const appPage = Bun.file(join(import.meta.dir, 'dist', 'index.html'))
 
 const HOP_BY_HOP = ['connection', 'keep-alive', 'transfer-encoding', 'upgrade', 'host']
 
-async function start(): Promise<Endpoint> {
+async function start(): Promise<string> {
   const keys = await secrets(join(data, 'secrets.json'))
   await startPostgres(join(vendor, 'postgres'), join(data, 'postgres'), sockets, keys.PG_PASSWORD)
   const valkey = await startValkey(join(vendor, 'valkey'), data, keys.REDIS_PASSWORD)
@@ -36,11 +35,11 @@ const assetFromBase = (path: string) => {
 }
 
 async function forward(req: Request, url: URL): Promise<Response> {
-  const { origin, unix } = await tooljet
+  const origin = await tooljet
   const headers = new Headers(req.headers)
   for (const name of HOP_BY_HOP) headers.delete(name)
   const body = req.method === 'GET' || req.method === 'HEAD' ? undefined : req.body
-  return fetch(`${origin}${url.pathname}${url.search}`, { method: req.method, headers, body, redirect: 'manual', decompress: false, unix })
+  return fetch(`${origin}${url.pathname}${url.search}`, { method: req.method, headers, body, redirect: 'manual', decompress: false })
 }
 
 Bun.serve({

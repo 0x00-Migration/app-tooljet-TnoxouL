@@ -1,6 +1,3 @@
-import { existsSync } from 'node:fs'
-import { join } from 'node:path'
-
 const PORTS = { from: 20000, span: 40000, tries: 50 }
 
 const answers = (port: number) =>
@@ -23,17 +20,6 @@ export const spawn = (cmd: string[], env: Record<string, string> = {}, cwd?: str
 export async function run(cmd: string[], env: Record<string, string> = {}, cwd?: string): Promise<void> {
   const proc = spawn(cmd, env, cwd)
   if ((await proc.exited) !== 0) throw new Error(`${cmd.join(' ')} exited with ${proc.exitCode}`)
-}
-
-export interface Endpoint {
-  readonly origin: string
-  readonly unix?: string
-}
-
-export function endpoint(port: number): Endpoint {
-  const sockets = process.env.ACDE_APP_SOCKETS
-  const unix = sockets ? join(sockets, `${port}.sock`) : undefined
-  return unix && existsSync(unix) ? { origin: 'http://localhost', unix } : { origin: `http://127.0.0.1:${port}` }
 }
 
 export async function waitFor(what: string, ready: () => Promise<boolean>, timeoutMs: number): Promise<void> {

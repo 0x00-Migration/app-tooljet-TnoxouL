@@ -5,6 +5,7 @@
   "label": "ToolJet",
   "icon": "applications-development",
   "framework": "script",
+  "heapMb": 1024,
   "backend": {
     "lifetime": "app",
     "files": [

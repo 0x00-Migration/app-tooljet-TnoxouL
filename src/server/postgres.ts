@@ -3,6 +3,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { run, spawn } from './process'
 
+const SETTINGS = ['-c', 'listen_addresses=', '-c', 'synchronous_commit=off']
 const READY_TIMEOUT_MS = 60_000
 export const USER = 'tooljet'
 
@@ -26,7 +27,7 @@ export async function startPostgres(home: string, data: string, sockets: string,
   await mkdir(sockets, { recursive: true })
   const deadline = Date.now() + READY_TIMEOUT_MS
   while (Date.now() < deadline) {
-    const server = spawn([bin('postgres'), '-D', data, '-k', sockets, '-c', 'listen_addresses='])
+    const server = spawn([bin('postgres'), '-D', data, '-k', sockets, ...SETTINGS])
     while (Date.now() < deadline && server.exitCode === null) {
       if (await readyAs(data, server.pid)) return
       await Bun.sleep(200)

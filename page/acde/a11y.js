@@ -42,6 +42,8 @@ const isIconOnly = (el) => !el.textContent.trim() && Boolean(el.querySelector('s
 const sidebar = [
   { selector: '[data-cy="left-sidebar-inspector"] > a[aria-haspopup]:empty', hide: true },
   { selector: '[data-cy="home-page-logo"] a', name: () => 'Home' },
+  { selector: '.tooljet-header[data-cy="page-logo"]', role: 'link', name: () => 'ToolJet home' },
+  { selector: '[data-cy="back-button"]', role: 'button', name: () => 'Back' },
   { selector: '.notification-center-nav-item', role: 'button', name: () => 'Notifications' },
   { selector: '[data-cy="settings-icon"]', role: 'button', name: () => 'Settings' },
   ...Object.entries(NAV).map(([key, name]) => ({ selector: `[data-cy="${key}"]`, name: () => name })),

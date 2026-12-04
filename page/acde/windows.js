@@ -8,13 +8,16 @@ const pathOf = (url) => {
   return target.pathname + target.search + target.hash
 }
 
+export async function openPath(path) {
+  const [{ open }] = await modules
+  await open('tooljet', { kind: OPEN_KIND, path })
+}
+
 const nativeOpen = window.open.bind(window)
 window.open = (url, target, features) => {
   const path = url === undefined ? null : pathOf(url)
   if (path === null || target === '_self') return nativeOpen(url, target, features)
-  modules
-    .then(([{ open }]) => open('tooljet', { kind: OPEN_KIND, path }))
-    .catch(() => location.assign(path))
+  openPath(path).catch(() => location.assign(path))
   return null
 }
 

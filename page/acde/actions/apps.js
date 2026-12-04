@@ -19,22 +19,27 @@ export async function list_apps(args) {
   return { workspace: workspace.name, apps, summary: `工作区“${workspace.name}”里有 ${apps.length} 个应用` }
 }
 
-export async function create_form_app(args, call) {
-  const wanted = text(args, 'table')
-  const workspace = await currentWorkspace()
-  const table = await pickTable(workspace, wanted)
-  const appName = text(args, 'app_name', { required: false, max: 50 }) ?? `${table.name} form`
-  call.progress(0.3, '按数据表生成应用定义')
+export async function generateFormApp(workspace, table, appName, onProgress = () => {}) {
+  onProgress(0.3, '按数据表生成应用定义')
   const { tooljet_database: [exported] } = await api(workspace, '/v2/resources/export', {
     method: 'POST',
     body: { organization_id: workspace.id, tooljet_database: [{ table_id: table.id }] },
   })
   const body = { organization_id: workspace.id, ...(await formAppImport(exported, appName)) }
-  call.progress(0.6, '导入应用')
+  onProgress(0.6, '导入应用')
   const { imports } = await api(workspace, '/v2/resources/import', { method: 'POST', body })
   const id = imports.app[0].id
   const { slug } = await api(workspace, `/apps/${id}`)
   navigate(`/${workspace.slug}/apps/${slug}`)
+  return id
+}
+
+export async function create_form_app(args, call) {
+  const wanted = text(args, 'table')
+  const workspace = await currentWorkspace()
+  const table = await pickTable(workspace, wanted)
+  const appName = text(args, 'app_name', { required: false, max: 50 }) ?? `${table.name} form`
+  const id = await generateFormApp(workspace, table, appName, (done, note) => call.progress(done, note))
   return {
     id,
     name: appName,

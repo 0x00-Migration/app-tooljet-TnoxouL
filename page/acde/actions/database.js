@@ -1,11 +1,11 @@
 import { api, currentWorkspace, fail, navigate, pick, text } from '../tooljet.js'
 
-const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]{0,31}$/
-const IDENTIFIER_HINT = '只能用字母、数字和下划线，以字母或下划线开头，最长 32 个字符'
+export const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]{0,31}$/
+export const IDENTIFIER_HINT = '只能用字母、数字和下划线，以字母或下划线开头，最长 32 个字符'
 const MAX_ROWS = 500
 const SCHEMA_RETRIES = 5
 
-const COLUMN_TYPES = {
+export const COLUMN_TYPES = {
   text: 'character varying',
   integer: 'integer',
   number: 'double precision',
@@ -22,19 +22,19 @@ const TYPE_NAMES = {
 const constraints = (primary) => ({ is_not_null: primary, is_primary_key: primary, is_unique: false })
 const ID_COLUMN = { column_name: 'id', data_type: 'serial', constraints_type: constraints(true) }
 
-const tablesOf = async (workspace) => {
+export const tablesOf = async (workspace) => {
   const { result } = await api(workspace, `/tooljet-db/organizations/${workspace.id}/tables`)
   return result.map((table) => ({ id: table.id, name: table.table_name }))
 }
 
-const schemaOf = async (workspace, name) => {
+export const schemaOf = async (workspace, name) => {
   const { result } = await api(workspace, `/tooljet-db/organizations/${workspace.id}/table/${encodeURIComponent(name)}`)
   return result.columns
 }
 
 export const pickTable = async (workspace, wanted) => pick(await tablesOf(workspace), wanted, '数据表')
 
-const describeColumn = (column) => ({
+export const describeColumn = (column) => ({
   name: column.column_name,
   type: TYPE_NAMES[column.data_type] ?? column.data_type,
   primary_key: Boolean(column.constraints_type?.is_primary_key),
@@ -46,7 +46,7 @@ const newColumn = (column, index) => {
   if (name.toLowerCase() === 'id') fail('bad_args', '不用给 id 列：每张表自动带自增主键 id')
   const type = column.type ?? 'text'
   if (!COLUMN_TYPES[type]) fail('bad_args', `columns[${index}].type 只能是 ${Object.keys(COLUMN_TYPES).join('、')}`)
-  return { column_name: name, data_type: COLUMN_TYPES[type], constraints_type: constraints(false) }
+  return columnOf(name, type)
 }
 
 const rowsOf = (args) => {
@@ -70,7 +70,7 @@ const filterQuery = (filter) => {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
-const insertWithRetry = async (workspace, tableId, rows) => {
+export const insertRows = async (workspace, tableId, rows) => {
   for (let attempt = 0; ; attempt++) {
     try {
       return await api(workspace, `/tooljet-db/proxy/${tableId}`, {
@@ -84,6 +84,20 @@ const insertWithRetry = async (workspace, tableId, rows) => {
       await sleep(1000)
     }
   }
+}
+
+export const columnOf = (name, type) => ({
+  column_name: name,
+  data_type: COLUMN_TYPES[type] ?? type,
+  constraints_type: constraints(false),
+})
+
+export async function createTable(workspace, name, columns) {
+  const { result } = await api(workspace, `/tooljet-db/organizations/${workspace.id}/table`, {
+    method: 'POST',
+    body: { table_name: name, columns: [ID_COLUMN, ...columns] },
+  })
+  return result
 }
 
 export async function list_tables() {
@@ -105,10 +119,7 @@ export async function create_table(args) {
   if (!Array.isArray(args.columns) || !args.columns.length) fail('bad_args', '参数 columns 至少要有一列')
   const columns = args.columns.map(newColumn)
   const workspace = await currentWorkspace()
-  const { result } = await api(workspace, `/tooljet-db/organizations/${workspace.id}/table`, {
-    method: 'POST',
-    body: { table_name: name, columns: [ID_COLUMN, ...columns] },
-  })
+  const result = await createTable(workspace, name, columns)
   navigate(`/${workspace.slug}/database`)
   const columnNames = ['id', ...columns.map((c) => c.column_name)]
   return {
@@ -124,7 +135,7 @@ export async function insert_rows(args) {
   const rows = rowsOf(args)
   const workspace = await currentWorkspace()
   const table = await pickTable(workspace, wanted)
-  const inserted = await insertWithRetry(workspace, table.id, rows)
+  const inserted = await insertRows(workspace, table.id, rows)
   navigate(`/${workspace.slug}/database`)
   return { table: table.name, rows: inserted, summary: `已向表 ${table.name} 写入 ${inserted.length} 行` }
 }

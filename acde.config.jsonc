@@ -23,7 +23,7 @@
   "multiple": true,
   "capabilities": {
     "open": ["tooljet"],
-    "fs": { "roots": ["documents", "downloads"], "paths": true }
+    "fs": { "roots": ["documents", "downloads"] }
   },
   "optional": [],
   "services": [],

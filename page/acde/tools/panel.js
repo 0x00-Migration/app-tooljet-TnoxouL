@@ -8,8 +8,8 @@ import { currentWorkspace } from '../tooljet.js'
 import { attempt, button, h, section, statusLine, toast } from './ui.js'
 
 const PANEL = 'dopamePanel'
-const CSV_FILTER = [{ name: 'CSV', globs: ['*.csv'] }]
-const JSON_FILTER = [{ name: 'JSON', globs: ['*.json'] }]
+const CSV = { 'text/csv': ['.csv'] }
+const BACKUP = { 'application/json': ['.json'] }
 const SHOWN_CHANGES = 20
 
 const select = (label, options) =>
@@ -95,7 +95,7 @@ function csvSection(workspace) {
   )
   const choose = button('选择 CSV 文件…', () =>
     attempt(status, async () => {
-      const chosen = await chooseText('选择 CSV 文件', CSV_FILTER)
+      const chosen = await chooseText('CSV 文件', CSV)
       if (!chosen) return '没有选文件'
       pending = tableFromCsv(chosen.text)
       name.value = tableNameFrom(chosen.name)
@@ -118,7 +118,7 @@ function backupSection(workspace) {
   )
   const restore = button('从备份恢复…', () =>
     attempt(status, async () => {
-      const chosen = await chooseText('选择备份文件', JSON_FILTER)
+      const chosen = await chooseText('ToolJet 备份', BACKUP)
       if (!chosen) return '没有选文件'
       const { restored, skipped } = await restoreBackup(
         workspace,

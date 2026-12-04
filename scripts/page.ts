@@ -20,7 +20,7 @@ const RELATIVE_ASSET = /\b(src|href)="(?!\/|[a-z]+:|#)([^"]+)"/g
 const PUBLIC_PATH = '__webpack_require__.p=""'
 
 const ACDE_DIR = 'acde'
-const ACDE_ENTRIES = ['windows.js', 'actions.js']
+const ACDE_ENTRIES = ['windows.js', 'actions.js', 'a11y.js']
 const index = join(DIST, 'index.html')
 await cp(join(ROOT, 'page', ACDE_DIR), join(DIST, ACDE_DIR), { recursive: true })
 const html = (await readFile(index, 'utf8')).replace(RELATIVE_ASSET, '$1="/$2"')

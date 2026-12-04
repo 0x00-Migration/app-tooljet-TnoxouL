@@ -27,9 +27,12 @@ const hasName = (el) => {
   return Boolean(textOf(el)) || Boolean(el.querySelector('img[alt]:not([alt=""])'))
 }
 
+const precedes = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+const WORDS = /[\p{L}\p{N}]/u
+
 const shortText = (el) => {
   const text = textOf(el)
-  return text && text.length <= MAX_LABEL ? text : null
+  return text && text.length <= MAX_LABEL && WORDS.test(text) ? text : null
 }
 
 const siblingLabel = (node) => {
@@ -39,7 +42,8 @@ const siblingLabel = (node) => {
 
 export function fieldLabel(el) {
   for (let node = el, level = 0; node.parentElement && level < LABEL_LEVELS; node = node.parentElement, level++) {
-    const label = [...node.parentElement.querySelectorAll(LABELS)].find((c) => !c.contains(el) && !el.contains(c))
+    const labels = [...node.parentElement.querySelectorAll(LABELS)]
+    const label = labels.filter((c) => precedes(c, el) && !c.contains(el)).at(-1)
     const text = shortText(label) ?? siblingLabel(node)
     if (text) return text
   }
@@ -65,6 +69,9 @@ const applyRule = (rule) => {
       el.setAttribute('aria-hidden', 'true')
       continue
     }
+    for (const [key, value] of Object.entries(rule.state?.(el) ?? {})) {
+      if (el.getAttribute(key) !== value) el.setAttribute(key, value)
+    }
     if (!rule.force && hasName(el)) continue
     const name = rule.name(el)
     if (!name) continue
@@ -89,6 +96,7 @@ export function startNaming({ rules, dialogs = '', style = '' }) {
     requestAnimationFrame(apply)
   }
   document.addEventListener('input', schedule, true)
+  document.addEventListener('change', schedule, true)
   new MutationObserver(schedule).observe(document.documentElement, WATCHED)
   schedule()
 }

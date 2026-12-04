@@ -1,5 +1,6 @@
 import { actions } from 'acde:actions'
 import * as apps from './actions/apps.js'
+import * as extras from './actions/extras.js'
 import * as database from './actions/database.js'
 import * as workspaces from './actions/workspaces.js'
 import { ActionFailure } from './tooljet.js'
@@ -15,6 +16,11 @@ const HANDLERS = {
   create_form_app: apps.create_form_app,
   publish_app: apps.publish_app,
   open_app: apps.open_app,
+  list_changes: extras.list_changes,
+  undo_change: extras.undo_change,
+  import_csv_table: extras.import_csv_table,
+  backup_database: extras.backup_database,
+  restore_database: extras.restore_database,
 }
 
 const asError = (error) =>

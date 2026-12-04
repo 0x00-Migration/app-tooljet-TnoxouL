@@ -20,7 +20,10 @@
     ]
   },
   "multiple": true,
-  "capabilities": { "open": ["tooljet"] },
+  "capabilities": {
+    "open": ["tooljet"],
+    "fs": { "roots": ["documents", "downloads"], "paths": true }
+  },
   "optional": [],
   "services": [],
   "requests": ["open-path"],
@@ -142,6 +145,61 @@
         "properties": { "app": { "type": "string", "description": "应用名称或编号" } },
         "required": ["app"]
       }
+    },
+    {
+      "name": "list_changes",
+      "description": "列出当前工作区内置数据库最近的数据改动（新增、修改、删除），新的在前，标出是否已撤销。人在数据库页面里改的和经总管改的都会记录。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "table": { "type": "string", "description": "只看这张表" },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 100, "description": "最多几条，默认 20" }
+        }
+      },
+      "annotations": { "readOnly": true }
+    },
+    {
+      "name": "undo_change",
+      "description": "撤销一次数据改动：新增的行删掉，删除的行放回，修改的行改回原值。不给 change 时撤销最近一次还没撤销的改动。",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "change": { "type": "string", "description": "改动编号（list_changes 返回的 id）" } }
+      },
+      "annotations": { "destructive": true }
+    },
+    {
+      "name": "import_csv_table",
+      "description": "用“文档”或“下载”里的 CSV 文件新建一张数据表：第一行是列名，按内容推断每列类型（整数、小数、真假、日期时间、文字），再写入全部行。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file": { "type": "string", "description": "CSV 文件名" },
+          "folder": { "type": "string", "enum": ["documents", "downloads"], "description": "文件所在文件夹，默认 documents" },
+          "table": { "type": "string", "description": "新表名：字母、数字、下划线，以字母或下划线开头" },
+          "preview": { "type": "boolean", "description": "只看推断出的列和行数，不建表" }
+        },
+        "required": ["file", "table"]
+      },
+      "longRunning": true
+    },
+    {
+      "name": "backup_database",
+      "description": "把当前工作区内置数据库的全部表（列定义和所有行）备份成一个 JSON 文件，存到“文档”。",
+      "inputSchema": { "type": "object", "properties": {} },
+      "longRunning": true
+    },
+    {
+      "name": "restore_database",
+      "description": "从备份文件恢复数据表：备份里有、当前工作区没有的表会重建并写回数据；同名的表已存在时跳过，不覆盖。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file": { "type": "string", "description": "备份文件名" },
+          "folder": { "type": "string", "enum": ["documents", "downloads"], "description": "文件所在文件夹，默认 documents" }
+        },
+        "required": ["file"]
+      },
+      "longRunning": true
     }
   ]
 }

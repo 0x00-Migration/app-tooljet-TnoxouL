@@ -20,10 +20,11 @@
 - `scripts/page.ts`：
   - 替换前端里留给部署时填的子路径占位符；
   - `index.html` 原本靠 `<base href="/">` 解析相对的脚本和样式路径，当前运行时按页面自己的路径解析（已报告：0x00-Community/libacde#25），所以改成从根目录引用，webpack 的公共路径也设为 `/`；
-  - 把 `page/acde/` 复制进页面，并在 `<head>` 最前面注入其中的 `windows.js`、`actions.js`、`a11y.js`。
+  - 把 `page/acde/` 复制进页面，并在 `<head>` 最前面注入其中的 `windows.js`、`actions.js`、`a11y.js`、`tools.js` 和 `tools.css`。
 - `page/acde/windows.js`：ToolJet 的“预览”和仪表盘的“启动”都用 `window.open` 开新标签页，应用窗口里这样打不开。这个脚本接管同源地址的 `window.open`，经 `acde:open` 开一个新的 ToolJet 窗口并跳到该地址。
 - `page/acde/actions.js`、`page/acde/actions/`：给 Dopame 总管调用的功能，见下文“总管”。
 - `page/acde/a11y.js`、`page/acde/a11y/`：给界面里没有名字的控件补上名字，见下文“总管”。
+- `page/acde/tools.js`、`page/acde/tools/`、`page/acde/features/`、`src/server/changes.ts`：新功能，见下文“新功能”。
 - 前端代码里有些图片写成相对路径（如 `assets/images/logo-fallback.svg`），在 `/applications/...` 这类地址下会请求到 `/applications/assets/...`；后端把这类请求重定向到根目录下的 `/assets/...`。
 
 ## 服务
@@ -54,7 +55,39 @@
 
 ## 新功能
 
-暂无。
+四个功能都和 Dopame 桌面打通：CSV 和备份文件经系统的文件选择器或“文档”“下载”文件夹读写（`acde.config.jsonc` 里声明 `fs` 的这两个位置和 `paths`）。每个都有界面入口——左侧图标栏的扳手“Dopame 工具”打开的面板——也都能由总管调用。
+
+| 功能 | 用途 | 界面 | 总管能调用 |
+| --- | --- | --- | --- |
+| 从数据表一键生成表单应用 | 选一张内置数据表，直接生成上面是表单、下面是数据表格的应用并打开编辑器；上游要手工拖组件、写查询、绑定字段 | 面板“从数据表生成表单应用” | `create_form_app` |
+| 数据变更记录与撤销 | 记下内置数据库每次新增、修改、删除的行（改前和改后），可以查看，也可以撤销任意一次：新增的删掉、删除的放回、修改的改回原值。总管或人改错了数据能一键找回 | 面板“数据变更记录” | `list_changes`、`undo_change` |
+| 从 CSV 建表 | 用系统文件选择器选一个 CSV，按内容推断每列类型（整数、小数、真假、日期时间、文字），预览列名和类型后建表并写入全部行 | 面板“从 CSV 建表” | `import_csv_table`（读“文档”或“下载”里的文件） |
+| 整库备份与恢复 | 把工作区全部数据表（列定义和所有行）备份成一个 JSON 存到“文档”；从备份恢复时重建当前缺少的表并写回数据，已有的同名表不覆盖 | 面板“备份与恢复” | `backup_database`、`restore_database` |
+
+实现：
+
+- 变更记录在应用后端（`src/server/changes.ts`）：页面对内置数据库的写入都经后端转发到 ToolJet（`/api/tooljet-db/proxy/<表>`），后端在转发修改和删除前按同样的条件读出原来的行，新增时要求 PostgREST 回传新行（页面没要时再去掉回传的内容，页面看到的响应不变），记进应用数据目录的 `dopame/changes.json`，每个工作区保留最近 200 次。撤销也经同一条转发，用当前登录用户的会话，权限和人在数据库页面里操作一样。
+- 已发布应用里的查询由 ToolJet 服务端直接写数据库，不经过这条转发，所以不在变更记录里；数据库页面里的编辑和总管的写入都会记录。撤销要求表有 `id` 主键（ToolJet 建表默认带）。
+- CSV 列名只保留字母、数字和下划线（ToolJet 内置数据库的要求），中文等列名改成 `column_N`，预览里列出原名和新名的对应。
+- 备份恢复时不写回 `id`，由新表重新编号，避免和自增序列冲突。
+- 页面代码在 `page/acde/features/`（功能本身）、`page/acde/tools/`（面板）、`page/acde/tools.js`（图标栏按钮），总管功能在 `page/acde/actions/`，两边调用同一段逻辑。
+
+怎么验：
+
+1. **一键生成表单应用**：左侧扳手“Dopame 工具”→“从数据表生成表单应用”选一张表、填应用名 →“生成表单应用”→ 打开这个应用的编辑器：上面的表格列出表里的数据，下面是每列一个输入框的表单，填好点 Submit 写入这张表。
+2. **数据变更记录与撤销**：在“Database”里给一张表加一行、改一行、删一行 → 打开面板“数据变更记录”看到这三次改动 → 分别点“撤销”→ 回到表里，新加的行没了、改的行恢复原值、删的行回来了。
+3. **从 CSV 建表**：准备一个 CSV（第一行是列名）→ 面板“选择 CSV 文件…”→ 列出每列的新名字和推断的类型 → 填表名，点“建表并导入”→“Database”里出现这张表，行数和内容与 CSV 一致。
+4. **整库备份与恢复**：面板“备份到‘文档’”→“文档”里出现“ToolJet 备份 工作区 日期 时刻.json”→ 在“Database”里删掉一张表 →“从备份恢复…”选这个文件 → 这张表和它的数据回来，其他表提示已存在、没有覆盖。
+
+本地调试：
+
+```bash
+acdev action tooljet list_changes '{}'
+acdev action tooljet undo_change '{}'
+acdev action tooljet import_csv_table '{"file":"产品清单.csv","table":"products","preview":true}'
+acdev action tooljet backup_database '{}'
+acdev action tooljet restore_database '{"file":"ToolJet 备份 Test Workspace 2026-12-04 1550.json"}'
+```
 
 ## 总管
 

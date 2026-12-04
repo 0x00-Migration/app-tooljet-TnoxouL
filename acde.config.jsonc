@@ -24,5 +24,124 @@
   "optional": [],
   "services": [],
   "requests": ["open-path"],
-  "schemes": []
+  "schemes": [],
+  "actions": [
+    {
+      "name": "list_workspaces",
+      "description": "列出当前账号能用的 ToolJet 工作区，标出当前所在的那个。返回每个工作区的编号、名称和标识。",
+      "inputSchema": { "type": "object", "properties": {} },
+      "annotations": { "readOnly": true }
+    },
+    {
+      "name": "create_workspace",
+      "description": "新建一个工作区并切换过去，之后建表、建应用都在这个工作区里。返回新工作区的编号、名称和标识。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "description": "工作区名称，最长 50 个字符" },
+          "slug": { "type": "string", "description": "可选，地址里用的标识，只能用小写字母、数字和连字符；不填则按名称生成" }
+        },
+        "required": ["name"]
+      }
+    },
+    {
+      "name": "list_tables",
+      "description": "列出当前工作区内置数据库里的所有数据表及其列（列名、类型、是否主键），并打开数据库页。",
+      "inputSchema": { "type": "object", "properties": {} },
+      "annotations": { "readOnly": true }
+    },
+    {
+      "name": "create_table",
+      "description": "在当前工作区的内置数据库里新建一张表，自动带自增主键 id。返回表的编号、名称和列名。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "description": "表名：字母、数字和下划线，以字母或下划线开头，最长 32 个字符" },
+          "columns": {
+            "type": "array",
+            "description": "除 id 外的列",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": { "type": "string", "description": "列名，规则同表名" },
+                "type": {
+                  "type": "string",
+                  "enum": ["text", "integer", "number", "boolean", "datetime", "json"],
+                  "description": "列类型：文字、整数、小数、真假、日期时间、JSON；默认 text"
+                }
+              },
+              "required": ["name"]
+            }
+          }
+        },
+        "required": ["name", "columns"]
+      }
+    },
+    {
+      "name": "insert_rows",
+      "description": "向当前工作区的一张数据表写入一行或多行（最多 500 行），返回写入后的行（含自动生成的 id）。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "table": { "type": "string", "description": "表名或表编号" },
+          "rows": { "type": "array", "description": "要写入的行，每行是 {列名: 值}", "items": { "type": "object" } }
+        },
+        "required": ["table", "rows"]
+      }
+    },
+    {
+      "name": "query_rows",
+      "description": "查询当前工作区一张数据表里的行，可按列值相等筛选。返回匹配的行。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "table": { "type": "string", "description": "表名或表编号" },
+          "filter": { "type": "object", "description": "可选，{列名: 值}，只返回各列都等于给定值的行" },
+          "limit": { "type": "integer", "description": "可选，最多返回多少行，1 到 500，默认 50" }
+        },
+        "required": ["table"]
+      },
+      "annotations": { "readOnly": true }
+    },
+    {
+      "name": "list_apps",
+      "description": "列出当前工作区里的应用，可按名字搜索。返回每个应用的编号、名称和是否已发布，并打开应用列表页。",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "name": { "type": "string", "description": "可选，按名字搜索" } }
+      },
+      "annotations": { "readOnly": true }
+    },
+    {
+      "name": "create_form_app",
+      "description": "按当前工作区的一张数据表生成一个表单应用：上面是表单（每列一个输入框，不含主键），提交后写入该表；下面是表格，显示表里的数据，提交后自动刷新。生成后打开它的编辑器。返回应用编号和名称。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "table": { "type": "string", "description": "表名或表编号" },
+          "app_name": { "type": "string", "description": "可选，应用名称，默认“<表名> form”" }
+        },
+        "required": ["table"]
+      },
+      "longRunning": true
+    },
+    {
+      "name": "publish_app",
+      "description": "把当前工作区里一个应用正在编辑的版本保存并发布，发布后别人就能用这个版本。返回发布的版本名。",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "app": { "type": "string", "description": "应用名称或编号" } },
+        "required": ["app"]
+      }
+    },
+    {
+      "name": "open_app",
+      "description": "在新窗口打开一个已发布的应用，供人直接使用（填表、查看数据）。应用要先发布。",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "app": { "type": "string", "description": "应用名称或编号" } },
+        "required": ["app"]
+      }
+    }
+  ]
 }

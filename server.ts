@@ -3,6 +3,7 @@ import { startPostgres } from './src/server/postgres'
 import { startPostgrest, startValkey } from './src/server/services'
 import { databaseUri, prepareDatabases, secrets, startTooljet } from './src/server/tooljet'
 import { isUpgrade, relay, relayHandler, type Link } from './src/server/websocket'
+import { Changes } from './src/server/changes'
 
 const vendor = join(import.meta.dir, 'vendor')
 const server = join(vendor, 'tooljet', 'server')
@@ -45,6 +46,8 @@ async function forward(req: Request, url: URL): Promise<Response> {
   return fetch(`${origin}${url.pathname}${url.search}`, { method: req.method, headers, body, redirect: 'manual', decompress: false })
 }
 
+const changes = new Changes(forward, join(data, 'dopame', 'changes.json'))
+
 Bun.serve<Link>({
   port: 3000,
   idleTimeout: 0,
@@ -53,6 +56,8 @@ Bun.serve<Link>({
     if (isSocket(url.pathname) && isUpgrade(req)) {
       return tooljet.then((origin) => relay(req, server, `${origin.replace(/^http/, 'ws')}${url.pathname}${url.search}`))
     }
+    if (changes.handles(url)) return changes.handle(req, url)
+    if (changes.records(req, url)) return changes.record(req, url)
     if (isApi(url.pathname)) return forward(req, url)
     const asset = assetFromBase(url.pathname)
     if (asset) return new Response(null, { status: 302, headers: { location: asset } })

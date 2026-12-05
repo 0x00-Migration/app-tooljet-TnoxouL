@@ -97,7 +97,7 @@ acdev action tooljet restore_database '{"file":"ToolJet 备份 Test Workspace 20
 
 ### 总管能调用
 
-`acde.config.jsonc` 的 `actions` 声明了下面这些功能，`page/acde/actions.js` 在页面一加载就用 `acde:actions` 登记处理函数。处理函数用窗口里当前登录的账号调用 ToolJet 自己的接口，权限和人手动操作时一样；没登录时返回 `not_signed_in`。表、应用可以用名字或编号指定。做完会把窗口切到结果页。
+`acde.config.jsonc` 的 `actions` 声明了下面这些功能，`page/acde/actions.js` 在页面一加载就用 `acde:actions` 登记处理函数。处理函数用窗口里当前登录的账号调用 ToolJet 自己的接口，权限和人手动操作时一样；没登录时返回 `not_signed_in`。表、应用可以用名字或编号指定。做完会把窗口切到结果页；如果用户正在应用编辑器里，就不切页——在 Dopame OS 上从编辑器跳出会整页重载、连带重启后端，正在编辑的内容会被打断，紧接着的下一次调用也会因页面还没登记好处理函数而落空。
 
 | 功能 | 用途 | 对应核心功能 |
 | --- | --- | --- |

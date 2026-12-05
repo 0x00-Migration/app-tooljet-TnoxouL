@@ -74,7 +74,10 @@ export function text(args, key, { required = true, max = 255, pattern, hint } = 
   return trimmed
 }
 
+const EDITOR = /^\/[^/]+\/apps\//
+
 export function navigate(path) {
+  if (EDITOR.test(location.pathname)) return
   history.pushState(null, '', path)
   dispatchEvent(new PopStateEvent('popstate', { state: null }))
 }

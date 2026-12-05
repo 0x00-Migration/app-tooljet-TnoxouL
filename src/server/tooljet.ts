@@ -24,13 +24,18 @@ export const databaseUri = (sockets: string, password: string) =>
   `postgres://${USER}:${password}@/${TOOLJET_DB}?host=${encodeURIComponent(sockets)}`
 
 interface Wiring {
+  readonly postgresBin: string
   readonly sockets: string
   readonly secrets: Secrets
   readonly redisPort: number
   readonly postgrestPort?: number
 }
 
-const environment = ({ sockets, secrets, redisPort, postgrestPort }: Wiring, port: number): Record<string, string> => ({
+const environment = (
+  { postgresBin, sockets, secrets, redisPort, postgrestPort }: Wiring,
+  port: number,
+): Record<string, string> => ({
+  PATH: `${postgresBin}:${process.env.PATH ?? ''}`,
   NODE_ENV: 'production',
   TOOLJET_HOST: ORIGIN,
   SERVE_CLIENT: 'false',

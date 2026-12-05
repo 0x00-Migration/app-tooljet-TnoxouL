@@ -17,7 +17,7 @@ async function start(): Promise<string> {
   const keys = await secrets(join(data, 'secrets.json'))
   await startPostgres(join(vendor, 'postgres'), join(data, 'postgres'), sockets, keys.PG_PASSWORD)
   const valkey = await startValkey(join(vendor, 'valkey'), data, keys.REDIS_PASSWORD)
-  const wiring = { sockets, secrets: keys, redisPort: valkey.port }
+  const wiring = { postgresBin: join(vendor, 'postgres', 'bin'), sockets, secrets: keys, redisPort: valkey.port }
   await prepareDatabases(server, wiring)
   const postgrest = await startPostgrest(join(vendor, 'postgrest'), databaseUri(sockets, keys.PG_PASSWORD), keys.PGRST_JWT_SECRET)
   return startTooljet(server, { ...wiring, postgrestPort: postgrest.port })

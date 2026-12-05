@@ -51,6 +51,16 @@ async function replaceNative(app: string): Promise<void> {
   await cp(join(ROOT, 'shims', 'isolated-vm'), target, { recursive: true })
 }
 
+const CREATE_DATABASE = join('server', 'dist', 'scripts', 'create-database.js')
+const WHICH_CHECK = "checkCommandAvailable('createdb');"
+
+async function dropWhichCheck(app: string): Promise<void> {
+  const file = join(app, CREATE_DATABASE)
+  const code = await readFile(file, 'utf8')
+  if (!code.includes(WHICH_CHECK)) throw new Error(`${CREATE_DATABASE}: the createdb check to drop is not there`)
+  await writeFile(file, code.replace(WHICH_CHECK, ''))
+}
+
 async function prune(app: string): Promise<void> {
   for (const pattern of NOT_AT_RUNTIME) await run(['find', app, '-type', 'f', '-name', pattern, '-delete'])
   const pyodide = join(app, 'frontend', 'build', 'assets', 'libs', 'pyodide-0.23.2')
@@ -118,6 +128,7 @@ const PARTS: readonly Part[] = [
       for (const archive of archives) await untar(archive, into, '--strip-components=1', '--wildcards', 'app/*')
       await prune(into)
       await replaceNative(into)
+      await dropWhichCheck(into)
     },
   },
 ]

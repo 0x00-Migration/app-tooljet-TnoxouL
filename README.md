@@ -16,6 +16,7 @@
 不改原项目的源码，只在外面加一层，再在构建时处理几处路径：
 
 - `server.ts`、`src/server/`：应用后端。首次启动时为每个安装生成密钥（加密主密钥、会话密钥、PostgREST 的 JWT 密钥、数据库和 Valkey 密码），存进应用数据目录的 `secrets.json`（权限 600）。依次起 PostgreSQL（只开 Unix 套接字，密码认证）、Valkey、跑建库和迁移脚本、PostgREST、ToolJet；`/api` 下的请求和 `/ws`、`/yjs` 两条 WebSocket（通知、多人编辑）转给 ToolJet，其余页面地址都返回前端的 `index.html`，由前端路由处理。后端一启动就开始应答，ToolJet 还没就绪时 `/api` 请求等它就绪。
+- 建库脚本（`scripts/vendor.ts` 里的一处文字替换）：ToolJet 的 `create-database.js` 先用系统的 `which` 确认有 `createdb`，Dopame OS 没有 `which`，脚本一开头就退出。去掉这个检查；`createdb` 用随包 PostgreSQL 里的那个，后端启动 ToolJet 的脚本时把它的 `bin` 放在 `PATH` 最前面。
 - `shims/isolated-vm`：ToolJet 用 `isolated-vm`（V8 的原生扩展）在服务端跑用户写的 JavaScript 查询。Bun 加载不了这个扩展，换成按同一套接口、基于 `node:vm` 写的实现。
 - `scripts/page.ts`：
   - 替换前端里留给部署时填的子路径占位符；

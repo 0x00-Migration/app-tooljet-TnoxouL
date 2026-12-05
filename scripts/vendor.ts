@@ -45,10 +45,17 @@ const layers = (image: string, digests: readonly string[]): Blob[] =>
 
 const NOT_AT_RUNTIME = ['*.map', '*.d.ts', '*.d.mts', '*.d.cts', '*.md', '*.gz']
 
+const SHIMS = [
+  { name: 'isolated-vm', under: 'server' },
+  { name: 'ibm_db', under: 'plugins' },
+]
+
 async function replaceNative(app: string): Promise<void> {
-  const target = join(app, 'server', 'node_modules', 'isolated-vm')
-  await rm(target, { recursive: true, force: true })
-  await cp(join(ROOT, 'shims', 'isolated-vm'), target, { recursive: true })
+  for (const { name, under } of SHIMS) {
+    const target = join(app, under, 'node_modules', name)
+    await rm(target, { recursive: true, force: true })
+    await cp(join(ROOT, 'shims', name), target, { recursive: true })
+  }
 }
 
 const CREATE_DATABASE = join('server', 'dist', 'scripts', 'create-database.js')
@@ -123,7 +130,7 @@ const PARTS: readonly Part[] = [
       '9b6df059ba83f5c4cc57ff948bc7058ab30fe872fbf737bb04c7af43cc86f3bd',
       '3628ebcbc9f9740498bc09c7fb68058b6d638244fd6cfa6c62f1487ff70d86d3',
     ]),
-    inputs: [import.meta.path, join(ROOT, 'shims', 'isolated-vm', 'index.js')],
+    inputs: [import.meta.path, ...SHIMS.map(({ name }) => join(ROOT, 'shims', name, 'index.js'))],
     unpack: async (archives, into) => {
       for (const archive of archives) await untar(archive, into, '--strip-components=1', '--wildcards', 'app/*')
       await prune(into)

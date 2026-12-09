@@ -1,6 +1,5 @@
 import { formAppImport } from '../form-app.js'
-import { api, currentWorkspace, fail, navigate, pick, reloadAt, text } from '../tooljet.js'
-import { openPath } from '../windows.js'
+import { api, currentWorkspace, fail, navigate, pick, showPath, text } from '../tooljet.js'
 import { pickTable } from './database.js'
 
 const appsOf = async (workspace, search = '') => {
@@ -69,11 +68,6 @@ export async function open_app(args) {
   const { name, slug, released } = await findApp(workspace, wanted)
   if (!released) fail('not_released', `应用“${name}”还没发布，先发布再打开`)
   const path = `/applications/${slug}`
-  try {
-    await openPath(path)
-    return { name, path, window: 'new', summary: `已在新窗口打开应用“${name}”` }
-  } catch {
-    reloadAt(path)
-    return { name, path, window: 'current', summary: `没能开新窗口，已在当前窗口打开应用“${name}”` }
-  }
+  showPath(path)
+  return { name, path, summary: `已在 ToolJet 窗口里打开应用“${name}”` }
 }

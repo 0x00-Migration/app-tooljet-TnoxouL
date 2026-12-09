@@ -20,7 +20,6 @@
       "vendor/tooljet/server"
     ]
   },
-  "multiple": true,
   "capabilities": {
     "open": ["tooljet"],
     "fs": { "roots": ["documents", "downloads"] }
@@ -140,7 +139,7 @@
     },
     {
       "name": "open_app",
-      "description": "在新窗口打开一个已发布的应用，供人直接使用（填表、查看数据）。应用要先发布。",
+      "description": "在 ToolJet 窗口里打开一个已发布的应用，供人直接使用（填表、查看数据）。应用要先发布。",
       "inputSchema": {
         "type": "object",
         "properties": { "app": { "type": "string", "description": "应用名称或编号" } },

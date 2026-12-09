@@ -25,7 +25,7 @@
   - 替换前端里留给部署时填的子路径占位符；
   - `index.html` 原本靠 `<base href="/">` 解析相对的脚本和样式路径，当前运行时按页面自己的路径解析（已报告：0x00-Community/libacde#25），所以改成从根目录引用，webpack 的公共路径也设为 `/`；
   - 把 `page/acde/` 复制进页面，并在 `<head>` 最前面注入其中的 `windows.js`、`actions.js`、`a11y.js`、`tools.js` 和 `tools.css`。
-- `page/acde/windows.js`：ToolJet 的“预览”和仪表盘的“启动”都用 `window.open` 开新标签页，应用窗口里这样打不开。这个脚本接管同源地址的 `window.open`，经 `acde:open` 开一个新的 ToolJet 窗口并跳到该地址。
+- `page/acde/windows.js`：ToolJet 的“预览”和仪表盘的“启动”都用 `window.open` 开新标签页，应用窗口里这样打不开。这个脚本接管同源地址的 `window.open`，在 ToolJet 窗口里用前端路由切到该地址（不整页跳转：Dopame OS 上整页跳转会重启应用后端）。不另开窗口：Dopame OS 上新窗口就是这个应用的另一个实例，带着自己的一套后端，两个 PostgreSQL 写同一个数据目录会把数据库写坏，所以清单不设 `multiple`，ToolJet 只运行一个实例。
 - `page/acde/actions.js`、`page/acde/actions/`：给 Dopame 总管调用的功能，见下文“总管”。
 - `page/acde/a11y.js`、`page/acde/a11y/`：给界面里没有名字的控件补上名字，见下文“总管”。
 - `page/acde/tools.js`、`page/acde/tools/`、`page/acde/features/`、`src/server/changes.ts`：新功能，见下文“新功能”。
@@ -52,12 +52,13 @@
    - `addCustomer` 的“Settings”里加事件：“Query Success”时运行 `listCustomers`；表单的事件里加：“On submit”时运行 `addCustomer`；
    - 表格的数据填 `{{queries.listCustomers.data}}`；
    - 在表单里填姓名和城市，点“Submit”→ 表格里出现这一行。
-4. **发布后在另一个窗口使用**：右上角版本按钮 → “Save version”→ 再点版本按钮选“Release”→ 回到仪表盘，应用卡片上点“Launch”（或编辑器里的“Preview”）→ 开出一个新的 ToolJet 窗口打开已发布的应用 → 在新窗口里填表提交，表格里出现新行。
+4. **发布后在另一个窗口使用**：右上角版本按钮 → “Save version”→ 再点版本按钮选“Release”→ 回到仪表盘，应用卡片上点“Launch”（或编辑器里的“Preview”）→ ToolJet 窗口切到已发布的应用 → 填表提交，表格里出现新行。Dopame OS 上不能在另一个窗口打开，见“已知限制”。
 
 ## 已知限制
 
 - 应用包较大（后端约 1.1 GB，主要是 ToolJet 自身的依赖和插件）。
 - 授权相关的企业版功能（Git 同步、多环境等）在社区版里本就不可用，日志里会有对应的 404 和 451 应答，不影响使用。
+- 已发布的应用在 ToolJet 窗口里打开，不能另开一个窗口同时用：Dopame OS 上一个应用实例只有一个窗口，第二个窗口就是第二个实例，各带一套后端却共用同一个数据目录，两个 PostgreSQL 同时写会损坏数据库。等系统支持一个实例开多个窗口后再恢复。
 
 ## 新功能
 
@@ -112,7 +113,7 @@ acdev action tooljet restore_database '{"file":"ToolJet 备份 Test Workspace 20
 | `list_apps` | 列出应用，可按名字搜索 | 2、4 |
 | `create_form_app` | 按一张表生成表单应用：表单每列一个输入框，提交写入该表；下面的表格显示表里的数据，提交后自动刷新 | 2、3 |
 | `publish_app` | 保存并发布应用正在编辑的版本 | 4 |
-| `open_app` | 在新窗口打开已发布的应用 | 4 |
+| `open_app` | 在 ToolJet 窗口里打开已发布的应用 | 4 |
 
 `create_form_app` 用 `page/acde/form-app-template.json`（一个“表单 + 表格 + 写入查询 + 列出查询”的应用定义）按选定的表改写后导入。
 
@@ -124,8 +125,6 @@ acdev action tooljet create_form_app '{"table":"orders","app_name":"订单录入
 acdev action tooljet publish_app '{"app":"订单录入"}'
 acdev action tooljet open_app '{"app":"订单录入"}'
 ```
-
-`acdev dev` 里应用不能开新窗口，`open_app` 会改在当前窗口打开，并在结果里说明。
 
 ### 总管能操作
 

@@ -23,6 +23,24 @@ const HANDLERS = {
   restore_database: extras.restore_database,
 }
 
+const NEXT = {
+  create_workspace: () => ['用 create_table 在这个工作区建表'],
+  create_table: () => ['用 insert_rows 写入数据，或用 create_form_app 按这张表生成表单应用'],
+  insert_rows: () => ['用 query_rows 查看写入的数据；写错了可以用 undo_change 撤销'],
+  import_csv_table: (out) =>
+    out.id
+      ? ['用 query_rows 查看导入的数据，或用 create_form_app 按这张表生成表单应用']
+      : ['确认无误后去掉 preview 再调用一次，正式建表导入'],
+  create_form_app: () => ['用 publish_app 发布，再用 open_app 打开使用'],
+  publish_app: () => ['用 open_app 打开已发布的应用'],
+  list_changes: (out) => (out.changes.some((c) => !c.undone) ? ['改错了可以用 undo_change 撤销最近一次改动'] : []),
+}
+
+const withNext = (name, output) => {
+  const next = NEXT[name]?.(output) ?? []
+  return next.length ? { ...output, next } : output
+}
+
 const asError = (error) =>
   error instanceof ActionFailure
     ? { error: { code: error.code, message: error.message } }
@@ -31,7 +49,7 @@ const asError = (error) =>
 for (const [name, run] of Object.entries(HANDLERS)) {
   actions.handle(name, async (args, call) => {
     try {
-      return { ok: true, output: await run(args ?? {}, call) }
+      return { ok: true, output: withNext(name, await run(args ?? {}, call)) }
     } catch (error) {
       return asError(error)
     }

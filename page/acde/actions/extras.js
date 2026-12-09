@@ -50,7 +50,8 @@ export async function import_csv_table(args, call) {
   const name = text(args, 'table', { max: 32, pattern: IDENTIFIER, hint: IDENTIFIER_HINT })
   const { file, content } = await fileText(args)
   const table = tableFromCsv(content)
-  const columns = table.columns.map((c) => `${c.name}（${c.type}）`).join('、')
+  const renamed = (c) => (c.title.toLowerCase() === c.name ? '' : `${c.title}，`)
+  const columns = table.columns.map((c) => `${c.name}（${renamed(c)}${c.type}）`).join('、')
   if (args.preview)
     return {
       columns: table.columns,

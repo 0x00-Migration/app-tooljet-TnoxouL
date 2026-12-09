@@ -16,7 +16,9 @@
 不改原项目的源码，只在外面加一层，再在构建时处理几处路径：
 
 - `server.ts`、`src/server/`：应用后端。首次启动时为每个安装生成密钥（加密主密钥、会话密钥、PostgREST 的 JWT 密钥、数据库和 Valkey 密码），存进应用数据目录的 `secrets.json`（权限 600）。依次起 PostgreSQL（只开 Unix 套接字，密码认证）、Valkey、跑建库和迁移脚本、PostgREST、ToolJet；`/api` 下的请求和 `/ws`、`/yjs` 两条 WebSocket（通知、多人编辑）转给 ToolJet，其余页面地址都返回前端的 `index.html`，由前端路由处理。后端一启动就开始应答，ToolJet 还没就绪时 `/api` 请求等它就绪。
-- 建库脚本（`scripts/vendor.ts` 里的一处文字替换）：ToolJet 的 `create-database.js` 先用系统的 `which` 确认有 `createdb`，Dopame OS 没有 `which`，脚本一开头就退出。去掉这个检查；`createdb` 用随包 PostgreSQL 里的那个，后端启动 ToolJet 的脚本时把它的 `bin` 放在 `PATH` 最前面。
+- `scripts/vendor.ts` 里的两处文字替换（`PATCHES`）：
+  - 建库脚本：ToolJet 的 `create-database.js` 先用系统的 `which` 确认有 `createdb`，Dopame OS 没有 `which`，脚本一开头就退出。去掉这个检查；`createdb` 用随包 PostgreSQL 里的那个，后端启动 ToolJet 的脚本时把它的 `bin` 放在 `PATH` 最前面。
+  - 工作区标识：ToolJet 从工作区名字生成地址里用的标识，只保留字母、数字和连字符，名字全是中文时标识为空，应用地址变成 `//apps/…`，“新建应用”后打开的是一个不存在的外部网站。标识为空时改用 `workspace-` 加时间串。
 - `shims/isolated-vm`：ToolJet 用 `isolated-vm`（V8 的原生扩展）在服务端跑用户写的 JavaScript 查询。Bun 加载不了这个扩展，换成按同一套接口、基于 `node:vm` 写的实现。
 - `shims/ibm_db`：IBM Db2 数据源插件的原生客户端需要 `libcrypt.so.1` 和 `libxml2.so.2`，Dopame OS 都没有；它在服务启动时就被加载，加载失败整个后端退出。换成同名替身：其他数据源照常可用，选 IBM Db2 时连接报“Dopame OS 上不可用”。
 - `scripts/page.ts`：

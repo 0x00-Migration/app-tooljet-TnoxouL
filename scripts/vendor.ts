@@ -58,14 +58,26 @@ async function replaceNative(app: string): Promise<void> {
   }
 }
 
-const CREATE_DATABASE = join('server', 'dist', 'scripts', 'create-database.js')
-const WHICH_CHECK = "checkCommandAvailable('createdb');"
+const PATCHES = [
+  {
+    file: join('server', 'dist', 'scripts', 'create-database.js'),
+    from: "checkCommandAvailable('createdb');",
+    to: '',
+  },
+  {
+    file: join('server', 'dist', 'src', 'helpers', 'utils.helper.js'),
+    from: ".replace(/-+$/, '');\n}",
+    to: ".replace(/-+$/, '') || `workspace-${Date.now().toString(36)}`;\n}",
+  },
+]
 
-async function dropWhichCheck(app: string): Promise<void> {
-  const file = join(app, CREATE_DATABASE)
-  const code = await readFile(file, 'utf8')
-  if (!code.includes(WHICH_CHECK)) throw new Error(`${CREATE_DATABASE}: the createdb check to drop is not there`)
-  await writeFile(file, code.replace(WHICH_CHECK, ''))
+async function applyPatches(app: string): Promise<void> {
+  for (const { file, from, to } of PATCHES) {
+    const path = join(app, file)
+    const code = await readFile(path, 'utf8')
+    if (!code.includes(from)) throw new Error(`${file}: the code to patch is not there`)
+    await writeFile(path, code.replace(from, to))
+  }
 }
 
 async function prune(app: string): Promise<void> {
@@ -135,7 +147,7 @@ const PARTS: readonly Part[] = [
       for (const archive of archives) await untar(archive, into, '--strip-components=1', '--wildcards', 'app/*')
       await prune(into)
       await replaceNative(into)
-      await dropWhichCheck(into)
+      await applyPatches(into)
     },
   },
 ]

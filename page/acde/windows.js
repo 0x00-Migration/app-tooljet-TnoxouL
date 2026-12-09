@@ -10,7 +10,7 @@ const pathOf = (url) => {
 
 export async function openPath(path) {
   const [{ open }] = await modules
-  await open('tooljet', { kind: OPEN_KIND, path }, { newWindow: true })
+  await open('tooljet', { kind: OPEN_KIND, path })
 }
 
 const nativeOpen = window.open.bind(window)
@@ -21,16 +21,11 @@ window.open = (url, target, features) => {
   return null
 }
 
-const currentPath = () => location.pathname + location.search + location.hash
-
-const isNewPath = (request) =>
-  request.kind === OPEN_KIND &&
-  typeof request.path === 'string' &&
-  request.path.startsWith('/') &&
-  request.path !== currentPath()
+const isOwnPath = (request) =>
+  request.kind === OPEN_KIND && typeof request.path === 'string' && request.path.startsWith('/')
 
 modules.then(([, { window: self }]) => {
   self.on('request', (request) => {
-    if (isNewPath(request)) location.assign(request.path)
+    if (isOwnPath(request)) location.assign(request.path)
   })
 })

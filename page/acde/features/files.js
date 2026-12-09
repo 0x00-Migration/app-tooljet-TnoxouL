@@ -7,6 +7,12 @@ export async function saveDocument(name, data) {
   return name
 }
 
+export async function newestDocumentMs(prefix) {
+  const { fs } = await fsModule
+  const { entries } = await fs.list(DOCUMENTS)
+  return Math.max(0, ...entries.filter((e) => e.kind === 'file' && e.name.startsWith(prefix)).map((e) => e.modifiedMs))
+}
+
 export async function readText(root, name) {
   const { fs } = await fsModule
   return (await fs.readText(root, name)).text

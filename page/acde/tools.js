@@ -1,3 +1,4 @@
+import { startReminders } from './features/reminders.js'
 import { openPanel } from './tools/panel.js'
 import { h } from './tools/ui.js'
 
@@ -29,5 +30,6 @@ function mount() {
   bottom.before(h('li', { class: 'dopameToolsItem text-center' }, open))
 }
 
+startReminders()
 new MutationObserver(mount).observe(document.documentElement, { childList: true, subtree: true })
 mount()

@@ -126,6 +126,10 @@ acdev action tooljet publish_app '{"app":"订单录入"}'
 acdev action tooljet open_app '{"app":"订单录入"}'
 ```
 
+### 主动提醒
+
+打开应用时，如果当前工作区已有数据表、却 7 天内没在“文档”里留下备份（`ToolJet 备份 工作区名 …json`），发一条系统通知（Web Notification），显示在总管球旁边：“‘工作区’还没备份过（或已经 N 天没备份），可让总管或在 Dopame 工具里备份”，每个工作区每天最多一次（`page/acde/features/reminders.js`）。
+
 ### 总管能操作
 
 ToolJet 界面里不少图标按钮、代码编辑框和下拉框没有可读的名字。`page/acde/a11y.js` 在页面变化时给它们补上英文名字（与界面语言一致），按核心功能走到的地方都覆盖了：

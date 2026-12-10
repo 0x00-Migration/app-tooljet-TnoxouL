@@ -11,6 +11,20 @@
 
 `scripts/vendor.ts` 按固定版本下载到 `vendor/`（不进 Git），每个文件下载后核对 SHA-256。
 
+## 安装
+
+在 Dopame OS 的终端里（系统自带 git、bun 和 acdev）：
+
+```bash
+git clone https://github.com/0x00-Migration/app-tooljet-TnoxouL.git
+cd app-tooljet-TnoxouL
+bun install
+bun run vendor
+acdev install
+```
+
+`bun run vendor` 按固定版本下载随包程序到 `vendor/` 并核对 SHA-256；`acdev install` 打包并装进 `~/.local/share/acde/packages/tooljet`。装好后注销并重新登录（系统在登录时读取已装的应用），启动台里就有“ToolJet”，点开即可。首次打开要建库、跑数据库迁移，一到两分钟，之后打开都很快。不用另装依赖、改配置或敲别的命令。
+
 ## 改了什么
 
 不改原项目的源码，只在外面加一层，再在构建时处理几处路径：

@@ -51,6 +51,10 @@ const changes = new Changes(forward, join(data, 'dopame', 'changes.json'))
 Bun.serve<Link>({
   port: 3000,
   idleTimeout: 0,
+  error(error) {
+    console.warn(`request failed: ${error.message}`)
+    return new Response('ToolJet is not answering', { status: 503 })
+  },
   fetch(req, server) {
     const url = new URL(req.url)
     if (isSocket(url.pathname) && isUpgrade(req)) {

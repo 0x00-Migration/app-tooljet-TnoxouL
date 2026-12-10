@@ -102,7 +102,20 @@ const database = [
   },
 ]
 
+const CHOSEN = '[class*="singleValue"], [class*="MultiValueGeneric"]'
+
+const dropdownValue = {
+  selector: 'input[role=combobox][id^="react-select-"]',
+  state: (el) => ({
+    'aria-valuetext': [...(el.closest('[class*="-container"]')?.querySelectorAll(CHOSEN) ?? [])]
+      .map((value) => value.textContent.trim())
+      .join(', '),
+  }),
+  name: () => null,
+}
+
 const rules = [
+  dropdownValue,
   ...sidebar,
   ...dashboard,
   ...Object.entries(FIXED).map(([key, name]) => ({ selector: controlsAt(key), name: () => name })),

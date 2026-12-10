@@ -152,7 +152,7 @@ ToolJet 界面里不少图标按钮、代码编辑框和下拉框没有可读的
 - 编辑器：组件工具条（依赖、属性和样式、删除）、组件名、各属性和查询的代码编辑框（按字段标签命名，如 Title、Fields、Run Only If）、事件弹层的 Event、Action、Query 下拉框、查询面板里每列的值和删除按钮；
 - 数据库页：表格的行选择框；建表对话框里每列的类型、主键、非空和选项（名字带上列名）；
 - 没有名字的对话框取其标题作名字，其余没有名字的输入框、下拉框取旁边的字段标签。
-- 下拉框（react-select）的当前选中项写进 `aria-valuetext`，读出来是“Type of column id: serial”这样的值（上游的选中项只画在旁边，读不到）。
+- 下拉框的当前选中项写进 `aria-valuetext`：react-select（如建表时的列类型，读作“Type of column id: serial”）和 Radix 下拉按钮（如事件里的 Event、Action，读作“Event: On submit”）都能读出当前值；查询面板里“表名”“操作”这类弹出选择按钮按“标签: 当前值”命名（如“Table name: customers”），上游两个都叫“Select...”。
 
 建表对话框里的列类型下拉框，原本“Select...”显示层盖在输入框上，按元素点击点不进去；现在输入框（透明）铺满整个下拉框，点击照常展开。
 

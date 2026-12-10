@@ -104,18 +104,29 @@ const database = [
 
 const CHOSEN = '[class*="singleValue"], [class*="MultiValueGeneric"]'
 
-const dropdownValue = {
-  selector: 'input[role=combobox][id^="react-select-"]',
-  state: (el) => ({
-    'aria-valuetext': [...(el.closest('[class*="-container"]')?.querySelectorAll(CHOSEN) ?? [])]
-      .map((value) => value.textContent.trim())
-      .join(', '),
-  }),
-  name: () => null,
+const textOf = (el) => el.textContent.trim()
+
+const labelledValue = (el) => {
+  const label = el.closest('div:has(> label), div:has(> div > label)')?.querySelector('label')
+  return label ? `${textOf(label)}: ${textOf(el)}` : null
 }
 
+const dropdowns = [
+  {
+    selector: 'input[role=combobox][id^="react-select-"]',
+    state: (el) => ({
+      'aria-valuetext': [...(el.closest('[class*="-container"]')?.querySelectorAll(CHOSEN) ?? [])]
+        .map(textOf)
+        .join(', '),
+    }),
+    name: () => null,
+  },
+  { selector: 'button[role=combobox]', state: (el) => ({ 'aria-valuetext': textOf(el) }), name: () => null },
+  { selector: '[data-cy="show-ds-popover-button"]', force: true, name: labelledValue },
+]
+
 const rules = [
-  dropdownValue,
+  ...dropdowns,
   ...sidebar,
   ...dashboard,
   ...Object.entries(FIXED).map(([key, name]) => ({ selector: controlsAt(key), name: () => name })),
